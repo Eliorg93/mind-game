@@ -28,7 +28,7 @@ export const MAX_BODY = 4000;
 export const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 export class MemoryValidationError extends Error {
-  constructor(public readonly code: 'titleRequired' | 'titleTooLong' | 'bodyTooLong' | 'photoTooBig' | 'photoType') {
+  constructor(public readonly code: 'titleRequired' | 'titleTooLong' | 'bodyTooLong' | 'photoTooBig' | 'photoType' | 'notFound') {
     super(code);
   }
 }
@@ -59,6 +59,31 @@ export async function addMemory(input: { title: string; body: string; photo?: Bl
   if (input.photo) record.photo = await encryptBytes(await input.photo.arrayBuffer());
   await (await getDB()).put('memories', record);
   return record.id;
+}
+
+/**
+ * Edit an existing memory. `photo`: leave out to keep the current photo,
+ * pass a Blob to replace (or add) it, or null to remove it.
+ */
+export async function updateMemory(id: string, input: { title: string; body: string; photo?: Blob | null }, now = Date.now()): Promise<void> {
+  validate(input.title, input.body, input.photo ?? undefined);
+  const db = await getDB();
+  const rec = (await db.get('memories', id)) as StoredMemory | undefined;
+  if (!rec) throw new MemoryValidationError('notFound');
+  const { meta: old } = await decryptJSON<StoredPayload>(rec.payload);
+  const next: StoredMemory = { ...rec, updatedAt: now };
+  let photoType = old.photoType;
+  if (input.photo === null) {
+    delete next.photo;
+    photoType = undefined;
+  } else if (input.photo) {
+    next.photo = await encryptBytes(await input.photo.arrayBuffer());
+    photoType = input.photo.type;
+  }
+  next.kind = next.photo ? 'photo' : 'text';
+  const meta: Payload = { title: input.title.trim(), body: input.body.trim(), photoType };
+  next.payload = await encryptJSON({ meta } satisfies StoredPayload);
+  await db.put('memories', next);
 }
 
 async function decode(rec: StoredMemory, withPhoto: boolean): Promise<Memory> {

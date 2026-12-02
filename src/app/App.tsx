@@ -36,6 +36,7 @@ export default function App() {
                 <Route path="/memories" element={<MemoriesScreen />} />
                 <Route path="/memories/new" element={<MemoryEditorScreen />} />
                 <Route path="/memories/:id" element={<MemoryViewScreen />} />
+                <Route path="/memories/:id/edit" element={<MemoryEditorScreen />} />
                 <Route path="/settings" element={<SettingsScreen />} />
                 <Route path="/home" element={<Navigate to="/" replace />} />
                 <Route path="*" element={<NotFoundScreen />} />

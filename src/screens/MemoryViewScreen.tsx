@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAppState, useLoad, useT } from '@/app/state';
 import { deleteMemory, getMemory } from '@/core/memories/memories';
 import { formatHebrewDate } from '@/core/time/time';
 import { BackLink, ConfirmSheet, Screen } from '@/ui/Layout';
-import { IconTrash } from '@/ui/icons';
+import { IconPen, IconTrash } from '@/ui/icons';
 
 export default function MemoryViewScreen() {
   const { id = '' } = useParams();
@@ -35,11 +35,15 @@ export default function MemoryViewScreen() {
       {data && (
         <>
           <h1 className="display">{data.title}</h1>
-          <p className="muted small">{t('memories.savedOn', { date: formatHebrewDate(data.createdAt) })}</p>
+          <p className="muted small">
+            {t('memories.savedOn', { date: formatHebrewDate(data.createdAt) })}
+            {data.updatedAt - data.createdAt > 60_000 && ` · ${t('memories.editedOn', { date: formatHebrewDate(data.updatedAt) })}`}
+          </p>
           {photoUrl && <img src={photoUrl} alt={data.title} className="photo-preview" />}
           {data.body && <p className="lead" style={{ whiteSpace: 'pre-wrap' }}>{data.body}</p>}
           <div className="spacer" />
-          <button type="button" className="btn btn--secondary" onClick={() => setConfirm(true)}>
+          <Link to={`/memories/${id}/edit`} className="btn btn--primary"><IconPen size={24} />{t('memories.edit')}</Link>
+          <button type="button" className="btn btn--quiet" onClick={() => setConfirm(true)}>
             <IconTrash />{t('memories.delete')}
           </button>
         </>

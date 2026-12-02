@@ -104,3 +104,25 @@ describe('data control', () => {
     expect((await loadSettings()).textSize).toBe(DEFAULT_SETTINGS.textSize);
   });
 });
+
+describe('editing memories', () => {
+  it('updates text, adds, replaces and removes a photo, keeping it encrypted', async () => {
+    const { addMemory, getMemory, updateMemory } = await import('../memories/memories');
+    const id = await addMemory({ title: 'ים', body: 'פעם ראשונה' }, 1000);
+    const png = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
+    await updateMemory(id, { title: 'הים בתל אביב', body: 'פעם ראשונה, עם אבא', photo: png }, 5000);
+    let m = (await getMemory(id))!;
+    expect(m).toMatchObject({ title: 'הים בתל אביב', body: 'פעם ראשונה, עם אבא', kind: 'photo', createdAt: 1000, updatedAt: 5000 });
+    expect(m.photo?.type).toBe('image/png');
+    await updateMemory(id, { title: 'הים בתל אביב', body: 'שינוי קטן' }, 6000);
+    m = (await getMemory(id))!;
+    expect(m.kind).toBe('photo');
+    expect(new Uint8Array(await m.photo!.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+    await updateMemory(id, { title: 'הים בתל אביב', body: 'שינוי קטן', photo: null }, 7000);
+    m = (await getMemory(id))!;
+    expect(m.kind).toBe('text');
+    expect(m.photo).toBeUndefined();
+    await expect(updateMemory(id, { title: ' ', body: '' })).rejects.toThrow('titleRequired');
+    await expect(updateMemory('nope', { title: 'x', body: '' })).rejects.toThrow('notFound');
+  });
+});

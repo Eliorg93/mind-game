@@ -108,6 +108,17 @@ describe('MIND GARDEN app', () => {
     expect(await screen.findByText('זיכרון אחד שמור')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: /המטבח של סבתא/ }));
     expect(await screen.findByText('ריח של עוגה בשבת בבוקר')).toBeInTheDocument();
+    // Edit it: the form opens filled in, and changes are saved.
+    await user.click(screen.getByRole('link', { name: 'לערוך את הזיכרון' }));
+    const title = await screen.findByLabelText('כותרת');
+    await waitFor(() => expect(title).toHaveValue('המטבח של סבתא'));
+    expect(screen.getByRole('button', { name: 'להוסיף תמונה' })).toBeInTheDocument();
+    await user.clear(title);
+    await user.type(title, 'המטבח של סבתא רחל');
+    await user.type(screen.getByLabelText('הסיפור'), ' וקפה');
+    await user.click(screen.getByRole('button', { name: 'לשמור את השינויים' }));
+    expect(await screen.findByRole('heading', { name: 'המטבח של סבתא רחל' })).toBeInTheDocument();
+    expect(screen.getByText('ריח של עוגה בשבת בבוקר וקפה')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'למחוק את הזיכרון' }));
     await user.click(screen.getByRole('button', { name: 'כן, למחוק' }));
     expect(await screen.findByText('עוד אין כאן זיכרונות. אפשר להתחיל מהשאלה של היום.')).toBeInTheDocument();
